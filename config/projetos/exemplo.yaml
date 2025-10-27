@@ -2,9 +2,9 @@
 # CONFIGURAÇÃO DO PROJETO
 # ============================================
 projeto:
-  nome: "Direito Penal"
-  area_conhecimento: "Direito Penal"
-  radical_arquivo: "dPen"
+  nome: "Lingua Portuguesa"
+  area_conhecimento: "Lingua Portuguesa"
+  radical_arquivo: "Port"
   pasta_saida_guias: "./output/guias"
   pasta_saida_mapas: "./output/mapas"
 
@@ -12,9 +12,36 @@ projeto:
 # TÓPICOS A PROCESSAR
 # ============================================
 topicos:
-  - "Princípios Penais e Fontes: Inclui: Legalidade, insignificância, intervenção mínima, culpabilidade, humanidade, fontes."
-  - "Aplicação da Lei Penal no Tempo e Espaço: Inclui: Tempus regit actum, extratividade, territorialidade, extraterritorialidade, pena cumprida no estrangeiro."
-  - "Teoria do Crime: Fato Típico (Conduta): Inclui: Conceito analítico de crime, conduta, dolo (direto, eventual), culpa (consciente, inconsciente), omissão."
+- "Teoria da Constituição e Poder Constituinte: Inclui: Conceito, classificação, elementos, Poder Originário, Derivado, Mutação"
+- "Aplicabilidade e Interpretação das Normas: Inclui: Eficácia (plena, contida, limitada), hermenêutica, princípios de interpretação"
+- "Controle de Constitucionalidade (Parte 1 - Teoria): Inclui: Sistemas (difuso, concentrado), momentos, formas, inconstitucionalidade"
+- "Controle de Constitucionalidade (Parte 2 - Ações): Inclui: ADI, ADC, ADO, ADPF, Súmula Vinculante, Repercussão Geral"
+- "Princípios Fundamentais (Art. 1º ao 4º): Inclui: Fundamentos, objetivos, separação de poderes, relações internacionais"
+- "Teoria Geral dos Direitos Fundamentais: Inclui: Características, gerações/dimensões, eficácia horizontal e vertical, colisão"
+- "Direitos Individuais e Coletivos (Art. 5º - Parte 1): Inclui: Vida, liberdade, igualdade, propriedade, devido processo legal, contraditório"
+- "Direitos Individuais e Coletivos (Art. 5º - Parte 2): Inclui: Inviolabilidade de domicílio, sigilo, associação, reunião, direitos autorais"
+- "Remédios Constitucionais: Inclui: Habeas Corpus, Habeas Data, Mandado de Segurança, Mandado de Injunção, Ação Popular"
+- "Direitos Sociais (Art. 6º ao 11): Inclui: Educação, saúde, trabalho, moradia, greve, sindicatos"
+- "Nacionalidade (Art. 12 e 13): Inclui: Natos, naturalizados, perda da nacionalidade, cargos privativos"
+- "Direitos Políticos e Partidos Políticos: Inclui: Voto, elegibilidade, inelegibilidades, perda/suspensão, partidos (Art. 14-17)"
+- "Organização Político-Administrativa (Federalismo): Inclui: Entes federativos, Bens da União, vedações"
+- "Repartição de Competências (Art. 21 a 24): Inclui: Competências da União, Estados, Municípios, concorrente, comum"
+- "Intervenção Federal e Estadual: Inclui: Hipóteses, procedimento, princípios"
+- "Administração Pública na Constituição (Art. 37-41): Inclui: Princípios, concurso, estabilidade, teto, acumulação, aposentadoria"
+- "Servidores Públicos e Militares (Art. 39-42): Inclui: Regime jurídico, direitos, aposentadoria, regime dos militares"
+- "Poder Legislativo (Estrutura e Atribuições): Inclui: Congresso, Câmara, Senado, atribuições, comissões, CPI"
+- "Poder Legislativo (Estatuto e Processo): Inclui: Estatuto (imunidades), processo legislativo (Leis, MPs, Emendas)"
+- "Fiscalização Contábil, Financeira e Orçamentária: Inclui: Controle externo, TCU, Orçamento na CF (PPA, LDO, LOA)"
+- "Poder Executivo: Inclui: Presidente, Vice, atribuições, responsabilidade, impeachment"
+- "Poder Judiciário (Disposições Gerais e CNJ): Inclui: Art. 92-99, garantias, vedações, quinto constitucional, CNJ"
+- "Poder Judiciário (STF e STJ): Inclui: Composição e competências do Supremo Tribunal Federal e Superior Tribunal de Justiça"
+- "Poder Judiciário (Demais Órgãos): Inclui: Justiças Federal, Estadual, Trabalho, Eleitoral, Militar"
+- "Funções Essenciais à Justiça: Inclui: Ministério Público, Advocacia Pública, Advocacia Privada, Defensoria Pública"
+- "Defesa do Estado e Segurança Pública: Inclui: Estado de Defesa, Estado de Sítio, Forças Armadas, Art. 144 (Segurança)"
+- "Ordem Econômica e Financeira: Inclui: Princípios, intervenção, política urbana, agrária"
+- "Ordem Social (Seguridade Social): Inclui: Saúde (Art. 196-200), Previdência Social, Assistência Social"
+- "Ordem Social (Educação, Cultura e Desporto): Inclui: Princípios, competências, dever do Estado (Art. 205-217)"
+- "Ordem Social (Meio Ambiente, Família e Índios): Inclui: Art. 225 (Meio Ambiente), Art. 226 (Família), Art. 231 (Índios)"
 
 # ============================================
 # MODELOS PARA GERAÇÃO DE GUIAS
@@ -26,7 +53,7 @@ modelos_guias:
     #provedor: "anthropic"
     #modelo: "claude-opus-4-1"
     temperatura: 0.7
-    max_tokens: 16000
+    max_tokens: 24000
   
   revisor:
     provedor: "gemini"
@@ -58,7 +85,7 @@ modelos_mapas:
 # CONFIGURAÇÕES DE PROCESSAMENTO
 # ============================================
 processamento:
-  max_paralelo: 3
+  max_paralelo: 5
   max_tentativas_revisao: 3
   delay_retry: 5
 

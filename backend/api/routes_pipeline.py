@@ -1,10 +1,10 @@
 # backend/api/routes_pipeline.py
 """
 Rotas para pipeline completo: Guias → Mapas
-VERSÃO CORRIGIDA - Fix erro de argumentos e tratamento robusto
+VERSÃO CORRIGIDA - Fix modo paralelo não sendo respeitado + tratamento robusto
 """
 
-from fastapi import APIRouter, HTTPException, File, UploadFile
+from fastapi import APIRouter, HTTPException, File, UploadFile, Form  # ✅ ADICIONADO Form
 from pathlib import Path
 from typing import List
 import asyncio
@@ -12,7 +12,7 @@ import asyncio
 from ..core.config import get_settings
 from ..services.config_parser import parse_yaml_config
 from ..agents.guias.graph import execute_graph_guias
-from ..agents.mapas.graph import execute_graph  # ✅ Nome correto!
+from ..agents.mapas.graph import execute_graph
 from ..api.websocket import manager
 from ..utils.logger import logger
 
@@ -129,25 +129,25 @@ async def process_mapa_with_retry(
 @router.post("/process-full")
 async def process_full_pipeline(
     config_file: UploadFile = File(...),
-    modo: str = "sequencial"
+    modo: str = Form("sequencial")  # ✅ CORRIGIDO: Adicionado Form()
 ):
     """
     Pipeline completo: Gera guias e depois mapas automaticamente.
-    VERSÃO CORRIGIDA com tratamento robusto de erros.
+    VERSÃO CORRIGIDA com tratamento robusto de erros e modo paralelo funcionando.
     
     Fluxo:
     1. Parse do YAML de configuração
-    2. Executa LangGraph GUIAS para gerar HTMLs
+    2. Executa LangGraph GUIAS para gerar HTMLs (no modo especificado)
     3. Detecta HTMLs gerados
     4. Executa LangGraph MAPAS para gerar .mmd (COM RETRY)
     
     Args:
         config_file: Arquivo YAML de configuração
-        modo: "sequencial" ou "paralelo"
+        modo: "sequencial" ou "paralelo" (✅ agora é extraído corretamente do FormData)
     """
     
     try:
-        logger.info("🚀 Iniciando pipeline completo")
+        logger.info(f"🚀 Iniciando pipeline completo em modo: {modo.upper()}")
         
         # === ETAPA 1: PARSE CONFIG ===
         await manager.send_progress({
@@ -161,6 +161,7 @@ async def process_full_pipeline(
         config = parse_yaml_config(config_content)
         
         logger.info(f"📋 Config carregada: {config['projeto']['nome']}")
+        logger.info(f"⚙️ Modo selecionado: {modo.upper()}")  # ✅ Log adicional
         
         # Valida config
         if "modelos_mapas" not in config:
@@ -175,19 +176,19 @@ async def process_full_pipeline(
         await manager.send_progress({
             "stage": "guias",
             "pipeline": "full",
-            "message": "Iniciando geração de guias...",
+            "message": f"Iniciando geração de guias (modo: {modo})...",
             "percentage": 5
         })
         
         await manager.send_log({
             "level": "info",
-            "message": f"📚 Gerando {len(config['topicos'])} guia(s)..."
+            "message": f"📚 Gerando {len(config['topicos'])} guia(s) em modo {modo.upper()}..."
         })
         
-        # Executa graph de guias
+        # ✅ PASSA O MODO CORRETAMENTE
         resultado_guias = await execute_graph_guias(
             config=config,
-            modo=modo
+            modo=modo  # ✅ Agora o modo é extraído corretamente
         )
         
         if resultado_guias["status_geral"] != "concluido":
@@ -195,12 +196,12 @@ async def process_full_pipeline(
         
         arquivos_html = resultado_guias.get("arquivos_gerados", [])
         
-        logger.success(f"✅ {len(arquivos_html)} guia(s) gerado(s)")
+        logger.success(f"✅ {len(arquivos_html)} guia(s) gerado(s) em modo {modo.upper()}")
         
         await manager.send_progress({
             "stage": "guias",
             "pipeline": "full",
-            "message": f"✅ {len(arquivos_html)} guias gerados",
+            "message": f"✅ {len(arquivos_html)} guias gerados em modo {modo}",
             "percentage": 50
         })
         
@@ -235,14 +236,13 @@ async def process_full_pipeline(
                 "percentage": int(progress)
             })
             
-            # ✅ CHAMADA CORRIGIDA COM RETRY
             resultado_mapa = await process_mapa_with_retry(
                 html_file=html_file,
                 llm01=llm01,
                 llm02=llm02,
                 llm03=llm03,
                 max_tentativas=max_tentativas_revisao,
-                max_retries=2  # 3 tentativas totais
+                max_retries=2
             )
             
             resultados_mapas.append(resultado_mapa)
@@ -287,7 +287,8 @@ async def process_full_pipeline(
             "pipeline": "full",
             "guias": {
                 "total": len(arquivos_html),
-                "arquivos": arquivos_html
+                "arquivos": arquivos_html,
+                "modo": modo  # ✅ Inclui modo no resultado
             },
             "mapas": {
                 "total": total_mmds,
@@ -297,7 +298,7 @@ async def process_full_pipeline(
         })
         
         logger.success(
-            f"🎉 Pipeline completo!\n"
+            f"🎉 Pipeline completo em modo {modo.upper()}!\n"
             f"   📚 Guias: {len(arquivos_html)}\n"
             f"   🗺️ Mapas: {total_mmds}\n"
             f"   ❌ Erros: {total_erros}"
@@ -306,6 +307,7 @@ async def process_full_pipeline(
         return {
             "status": "completed",
             "pipeline": "full",
+            "modo": modo,  # ✅ Inclui modo no retorno
             "guias": {
                 "total": len(arquivos_html),
                 "arquivos": arquivos_html,
@@ -320,7 +322,7 @@ async def process_full_pipeline(
         
     except Exception as e:
         logger.error(f"❌ Erro no pipeline: {e}")
-        logger.exception(e)  # Stack trace completo
+        logger.exception(e)
         
         await manager.send_log({
             "level": "error",
@@ -331,17 +333,23 @@ async def process_full_pipeline(
 
 
 @router.post("/process-guias-only")
-async def process_guias_only(config_file: UploadFile = File(...)):
+async def process_guias_only(
+    config_file: UploadFile = File(...),
+    modo: str = Form("sequencial")  # ✅ CORRIGIDO: Adicionado Form() aqui também
+):
     """Processa apenas geração de guias (sem mapas)."""
     try:
+        logger.info(f"🚀 Iniciando geração de guias em modo: {modo.upper()}")
+        
         config_content = await config_file.read()
         config = parse_yaml_config(config_content)
         
-        resultado = await execute_graph_guias(config=config)
+        resultado = await execute_graph_guias(config=config, modo=modo)  # ✅ Passa o modo
         
         return {
             "status": "completed",
             "pipeline": "guias-only",
+            "modo": modo,
             "resultado": resultado
         }
         
@@ -374,7 +382,6 @@ async def process_mapas_only(
         resultados = []
         
         for html_file in html_files:
-            # ✅ Usa função com retry
             resultado = await process_mapa_with_retry(
                 html_file=html_file,
                 llm01=llm01,
